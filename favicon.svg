@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- An eye whose upper lid is the month's chart: readings solid, the projection dashed to an open end point.
+       On a dark tile, so it holds up on light tab bars too. og-image.svg uses the same drawing. -->
+  <defs>
+    <clipPath id="pupil"><circle cx="15.6" cy="17.2" r="4.6"/></clipPath>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#020617"/>
+  <g transform="translate(3.2 2.4) scale(.8)" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1.5 16.7L3.6 16.5L8 13L12.6 15.6L19.8 8.7L24.2 11.4L26.8 13C28.3 13.8 29.6 15 30.5 16.7C26.5 23.5 21.6 26.4 15.6 26.4S5 23.5 1.5 16.7Z" fill="#0f172a" stroke="none"/>
+    <circle cx="15.6" cy="17.2" r="4.4" fill="#34d399" stroke="none"/>
+    <!-- Where the line crosses the pupil, a gap in the eye's color keeps the two apart. -->
+    <path d="M8 13L12.6 15.6L19.8 8.7" stroke="#0f172a" stroke-width="4.4" clip-path="url(#pupil)"/>
+    <path d="M1.5 16.7C5 23.5 10 26.4 15.6 26.4S26.5 23.5 30.5 16.7C29.6 15 28.3 13.8 26.8 13"/>
+    <path d="M1.5 16.7L3.6 16.5L8 13L12.6 15.6L19.8 8.7L24.2 11.4"/>
+    <path d="M24.2 11.4L28 7.4" stroke-dasharray="2 1.8" stroke-linecap="butt"/>
+    <g fill="#34d399" stroke="none">
+      <circle cx="8" cy="13" r="1.8"/>
+      <circle cx="19.8" cy="8.7" r="1.8"/>
+      <circle cx="24.2" cy="11.4" r="1.8"/>
+    </g>
+    <circle cx="12.6" cy="15.6" r="1.8" fill="#34d399" stroke="#0f172a" stroke-width="1"/>
+    <circle cx="29.2" cy="6.1" r="1.9" fill="#0f172a" stroke-width="1.6"/>
+  </g>
+</svg>

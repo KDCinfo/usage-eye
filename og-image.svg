@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- The link-preview image's source. og-image.png is rendered from it (see the README's "Preview image"). -->
+  <rect width="1200" height="630" fill="#020617"/>
+
+  <!-- The icon, as in favicon.svg. -->
+  <svg x="80" y="104" width="112" height="112" viewBox="0 0 32 32">
+    <defs>
+      <clipPath id="icon-pupil"><circle cx="15.6" cy="17.2" r="4.6"/></clipPath>
+    </defs>
+    <rect x=".25" y=".25" width="31.5" height="31.5" rx="7" fill="#020617" stroke="#1e293b" stroke-width=".5"/>
+    <g transform="translate(3.2 2.4) scale(.8)" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1.5 16.7L3.6 16.5L8 13L12.6 15.6L19.8 8.7L24.2 11.4L26.8 13C28.3 13.8 29.6 15 30.5 16.7C26.5 23.5 21.6 26.4 15.6 26.4S5 23.5 1.5 16.7Z" fill="#0f172a" stroke="none"/>
+      <circle cx="15.6" cy="17.2" r="4.4" fill="#34d399" stroke="none"/>
+      <path d="M8 13L12.6 15.6L19.8 8.7" stroke="#0f172a" stroke-width="4.4" clip-path="url(#icon-pupil)"/>
+      <path d="M1.5 16.7C5 23.5 10 26.4 15.6 26.4S26.5 23.5 30.5 16.7C29.6 15 28.3 13.8 26.8 13"/>
+      <path d="M1.5 16.7L3.6 16.5L8 13L12.6 15.6L19.8 8.7L24.2 11.4"/>
+      <path d="M24.2 11.4L28 7.4" stroke-dasharray="2 1.8" stroke-linecap="butt"/>
+      <g fill="#34d399" stroke="none">
+        <circle cx="8" cy="13" r="1.8"/>
+        <circle cx="19.8" cy="8.7" r="1.8"/>
+        <circle cx="24.2" cy="11.4" r="1.8"/>
+      </g>
+      <circle cx="12.6" cy="15.6" r="1.8" fill="#34d399" stroke="#0f172a" stroke-width="1"/>
+      <circle cx="29.2" cy="6.1" r="1.9" fill="#0f172a" stroke-width="1.6"/>
+    </g>
+  </svg>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <text x="80" y="315" fill="#f1f5f9" font-size="84" font-weight="700" letter-spacing="-1">Usage Eye</text>
+    <text x="82" y="372" fill="#34d399" font-size="34" font-weight="600">Neon CU-hours Forecaster</text>
+    <text x="82" y="440" fill="#cbd5e1" font-size="26">Log each project's month-to-date usage,</text>
+    <text x="82" y="476" fill="#cbd5e1" font-size="26">and see where the month will land.</text>
+    <text x="82" y="560" fill="#94a3b8" font-size="22">kdcinfo.com/app/usage-eye</text>
+
+    <!-- A chart panel in the page's own style: readings solid, projections dashed, the limit above. -->
+    <rect x="660" y="95" width="460" height="440" rx="20" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+    <text x="692" y="140" fill="#cbd5e1" font-size="16" font-weight="600" letter-spacing="2">THE MONTH ON A CHART</text>
+    <g stroke="#1e293b" stroke-width="1">
+      <line x1="700" x2="1084" y1="240" y2="240"/>
+      <line x1="700" x2="1084" y1="320" y2="320"/>
+      <line x1="700" x2="1084" y1="400" y2="400"/>
+    </g>
+    <line x1="700" x2="1084" y1="480" y2="480" stroke="#475569" stroke-width="1"/>
+    <line x1="700" x2="1084" y1="190" y2="190" stroke="#94a3b8" stroke-width="2" stroke-dasharray="9 6"/>
+    <text x="1084" y="178" fill="#94a3b8" font-size="16" text-anchor="end">Limit 100</text>
+
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+      <polyline stroke="#338ced" points="700,470 725,463 750,452 775,445 800,428 825,418 850,402"/>
+      <line stroke="#338ced" x1="850" y1="402" x2="1084" y2="252" stroke-dasharray="10 9" opacity="0.8"/>
+      <polyline stroke="#e76624" points="700,474 725,470 750,462 775,450 800,441 825,436 850,424"/>
+      <line stroke="#e76624" x1="850" y1="424" x2="1084" y2="304" stroke-dasharray="10 9" opacity="0.8"/>
+      <polyline stroke="#00a888" points="700,478 725,477 750,475 775,474 800,472 825,471 850,469"/>
+      <line stroke="#00a888" x1="850" y1="469" x2="1084" y2="446" stroke-dasharray="10 9" opacity="0.8"/>
+    </g>
+    <g stroke="#0f172a" stroke-width="4">
+      <circle cx="850" cy="402" r="8" fill="#338ced"/>
+      <circle cx="850" cy="424" r="8" fill="#e76624"/>
+      <circle cx="850" cy="469" r="8" fill="#00a888"/>
+    </g>
+    <g fill="#0f172a" stroke-width="4">
+      <circle cx="1084" cy="252" r="7" stroke="#338ced"/>
+      <circle cx="1084" cy="304" r="7" stroke="#e76624"/>
+      <circle cx="1084" cy="446" r="7" stroke="#00a888"/>
+    </g>
+    <g fill="#94a3b8" font-size="15" text-anchor="middle">
+      <text x="700" y="506">1</text>
+      <text x="850" y="506">12</text>
+      <text x="1084" y="506">31</text>
+    </g>
+  </g>
+</svg>

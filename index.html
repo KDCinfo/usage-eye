@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon CU-hours Forecaster | Usage Eye</title>
+  <meta name="description" content="Log your Neon projects' month-to-date compute (CU-hours) and forecast each month's total with weighted averages. Runs in your browser; nothing is sent anywhere.">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://kdcinfo.com/app/usage-eye/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Neon CU-hours Forecaster | Usage Eye">
+  <meta property="og:description" content="Log your Neon projects' month-to-date compute and forecast each month's total. Runs in your browser; nothing is sent anywhere.">
+  <meta property="og:url" content="https://kdcinfo.com/app/usage-eye/">
+  <!-- Link previews need the image's full address; the GitHub Pages copy points here too. -->
+  <meta property="og:image" content="https://kdcinfo.com/app/usage-eye/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Usage Eye, the Neon CU-hours Forecaster: a chart of three projects' month so far, with dashed projections to the month's end under a limit line.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <!-- Vue's full build (with its template compiler), pinned and kept in vendor/. -->
+  <script src="vendor/vue-3.5.47.global.prod.js" defer></script>
+  <script src="forecast.js" defer></script>
+  <script src="chart.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <noscript>
+    <p class="noscript">This forecaster runs in your browser and needs JavaScript turned on.</p>
+  </noscript>
+
+  <div id="app" class="page" v-cloak>
+
+    <header class="masthead">
+      <div class="masthead__title">
+        <h1 class="masthead__heading"><span class="masthead__dot" aria-hidden="true"></span>{{ service.title }}</h1>
+        <p class="masthead__lede">Log each project's month-to-date usage and see where the month will land.</p>
+      </div>
+      <div class="button-row">
+        <button type="button" class="button" @click="loadSampleData">Load sample data</button>
+        <button type="button" class="button" :disabled="readings.length === 0" @click="exportJSON">Export JSON</button>
+        <label class="button" for="import-file">Import JSON</label>
+        <input id="import-file" class="visually-hidden" type="file" accept=".json,application/json" @change="importJSON">
+        <button type="button" class="button button--danger" :disabled="readings.length === 0" @click="clearAllData">Reset</button>
+      </div>
+    </header>
+
+    <p v-if="statusMessage" class="status-line" role="status">{{ statusMessage }}</p>
+    <p v-if="storageNote" class="status-line status-line--warning" role="alert">{{ storageNote }}</p>
+
+    <!-- A new reading: first, since it's what the page is opened for most days. -->
+    <details class="panel" :open="isOpen('log')" @toggle="setOpen('log', $event)">
+      <summary class="panel__summary">
+        <h2 class="panel__heading">Log a month-to-date reading</h2>
+        <span class="panel__chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="panel__body">
+        <form class="log-form" novalidate @submit.prevent="addReading">
+          <div class="field">
+            <label class="field__label" for="form-date">Date</label>
+            <input id="form-date" class="field__input" type="date" v-model="form.date" :aria-invalid="formError.field === 'date'" :aria-describedby="formError.field === 'date' ? 'form-error' : null">
+          </div>
+          <div class="field">
+            <label class="field__label" for="form-project">Project</label>
+            <input id="form-project" class="field__input" type="text" v-model.trim="form.project" list="project-suggestions" autocomplete="off" :maxlength="nameMaxLength" placeholder="e.g. storefront" :aria-invalid="formError.field === 'project'" :aria-describedby="formError.field === 'project' ? 'form-error' : null">
+            <datalist id="project-suggestions">
+              <option v-for="p in projects" :key="p.name" :value="p.name"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label class="field__label" for="form-env">Environment</label>
+            <input id="form-env" class="field__input" type="text" v-model.trim="form.env" list="env-suggestions" autocomplete="off" :maxlength="nameMaxLength" :placeholder="service.envSuggestions.join(', ')" :aria-invalid="formError.field === 'env'" :aria-describedby="formError.field === 'env' ? 'form-error' : null">
+            <datalist id="env-suggestions">
+              <option v-for="e in envSuggestions" :key="e" :value="e"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label class="field__label" for="form-amount">Month-to-date {{ service.unit }}</label>
+            <input id="form-amount" class="field__input" type="number" min="0" step="any" inputmode="decimal" v-model="form.amount" placeholder="0.00" :aria-invalid="formError.field === 'amount'" :aria-describedby="formError.field === 'amount' ? 'form-error' : null">
+          </div>
+          <div class="field field--action">
+            <button type="submit" class="button button--primary">Save reading</button>
+          </div>
+        </form>
+        <p v-if="formError.message" id="form-error" class="field__error">{{ formError.message }}</p>
+        <p class="field__hint">{{ service.readingHint }} Saving the same date, project and environment again replaces that reading.</p>
+      </div>
+    </details>
+
+    <div class="split">
+      <!-- Which projects and environments count. -->
+      <details class="panel split__wide" :open="isOpen('scopes')" @toggle="setOpen('scopes', $event)">
+        <summary class="panel__summary">
+          <h2 class="panel__heading">Projects and environments</h2>
+          <span class="panel__aside">{{ selectedScopes.length }} of {{ allScopes.length }} ticked</span>
+          <span class="panel__chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="panel__body">
+          <p v-if="projects.length === 0" class="empty empty--boxed">No projects logged yet. Add a reading above, or load the sample data.</p>
+          <template v-else>
+            <div class="button-row button-row--quiet">
+              <button type="button" class="link-button" @click="selectAll(true)">Tick all</button>
+              <button type="button" class="link-button" @click="selectAll(false)">Clear</button>
+            </div>
+            <div class="scopes">
+              <fieldset v-for="p in projects" :key="p.name" class="scope">
+                <legend class="visually-hidden">{{ p.name }}</legend>
+                <label class="scope__project">
+                  <input type="checkbox" :checked="projectState(p.name) === 'all'" :indeterminate="projectState(p.name) === 'some'" @change="toggleProject(p.name, $event.target.checked)">
+                  <span class="scope__name">{{ p.name }}</span>
+                </label>
+                <label v-for="e in p.envs" :key="e.key" class="scope__env">
+                  <input type="checkbox" :checked="isSelected(e.key)" @change="toggleScope(e.key, $event.target.checked)">
+                  <span>{{ e.env }}</span>
+                </label>
+              </fieldset>
+            </div>
+          </template>
+          <p class="panel__foot">Unticking an environment works every number out again without it: the totals, the forecasts and the chart.</p>
+        </div>
+      </details>
+
+      <!-- How the daily rate is worked out. -->
+      <details class="panel split__narrow" :open="isOpen('model')" @toggle="setOpen('model', $event)">
+        <summary class="panel__summary">
+          <h2 class="panel__heading">Forecasting model</h2>
+          <span class="panel__aside">{{ modelShortName }}</span>
+          <span class="panel__chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="panel__body">
+          <div class="field">
+            <label class="field__label" for="model">Weighting</label>
+            <select id="model" class="field__input" v-model="settings.model">
+              <option v-for="m in modelOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span class="field__label" id="window-label">Days to include</span>
+            <div class="toggle-row" role="group" aria-labelledby="window-label">
+              <button type="button" class="toggle" :aria-pressed="settings.window === 'all'" @click="settings.window = 'all'">Whole month</button>
+              <button type="button" class="toggle" :aria-pressed="settings.window === 'trailing'" @click="settings.window = 'trailing'">Last {{ trailingDays }} days</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="limit">Limit per project ({{ service.unit }})</label>
+              <input id="limit" class="field__input" type="number" min="0" step="any" v-model.number="settings.monthlyLimit" aria-describedby="limit-hint">
+            </div>
+            <div class="field" v-if="months.length > 1">
+              <label class="field__label" for="month">Month</label>
+              <select id="month" class="field__input" v-model="settings.month">
+                <option value="">Latest ({{ monthLabel(months[0]) }})</option>
+                <option v-for="m in months.slice(1)" :key="m" :value="m">{{ monthLabel(m) }}</option>
+              </select>
+            </div>
+          </div>
+          <p id="limit-hint" class="field__hint">Your plan's monthly allowance for each project. 0 hides the limit.</p>
+
+          <p class="panel__note">{{ modelDescription }}</p>
+        </div>
+      </details>
+    </div>
+
+    <!-- The month at a glance, for the ticked scopes. -->
+    <section class="cards" aria-labelledby="summary-heading">
+      <h2 id="summary-heading" class="visually-hidden">{{ activeMonthLabel }} at a glance</h2>
+      <div class="card">
+        <p class="card__label">Used this month</p>
+        <p class="card__value">{{ fmt(overall.currentTotal, 2) }} <span class="card__unit">{{ service.unit }}</span></p>
+        <p class="card__note">As of {{ overall.latestDate || 'no readings yet' }}</p>
+      </div>
+      <div class="card">
+        <p class="card__label">Weighted daily rate</p>
+        <p class="card__value card__value--accent">{{ fmt(overall.dailyRate, 3) }} <span class="card__unit">/ day</span></p>
+        <p class="card__note">From {{ overall.sampleCount }} day{{ overall.sampleCount === 1 ? '' : 's' }} ({{ modelShortName }})</p>
+      </div>
+      <div class="card card--highlight">
+        <p class="card__label card__label--accent">Projected month total</p>
+        <p class="card__value">{{ fmt(overall.projectedTotal, 2) }} <span class="card__unit">{{ service.unit }}</span></p>
+        <p class="card__note">{{ overall.daysRemaining }} day{{ overall.daysRemaining === 1 ? '' : 's' }} left after the last reading</p>
+      </div>
+      <div class="card">
+        <p class="card__label">Month progress</p>
+        <p class="card__value">Day {{ overall.currentDay }} <span class="card__unit">/ {{ overall.daysInMonth }}</span></p>
+        <div class="meter" role="img" :aria-label="`Day ${overall.currentDay} of ${overall.daysInMonth}`">
+          <div class="meter__fill" :style="{ width: monthProgressPct + '%' }"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- A service's limit is per project, so each project gets its own forecast. -->
+    <details class="panel" :open="isOpen('projects')" @toggle="setOpen('projects', $event)">
+      <summary class="panel__summary">
+        <h2 class="panel__heading">By project</h2>
+        <span class="panel__aside">{{ activeMonthLabel }}</span>
+        <span class="panel__chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="panel__body panel__body--flush">
+        <p v-if="projectForecasts.length === 0" class="empty">No ticked projects have readings in {{ activeMonthLabel }}.</p>
+        <div v-else class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Project</th>
+                <th scope="col" class="table__number">Used</th>
+                <th scope="col" class="table__number" v-if="hasLimit">Remaining</th>
+                <th scope="col" class="table__number">Rate / day</th>
+                <th scope="col" class="table__number">Projected</th>
+                <th scope="col" v-if="hasLimit">Of {{ fmt(limit, 0) }} limit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in projectForecasts" :key="p.name">
+                <th scope="row">
+                  {{ p.name }}
+                  <span v-if="p.partial" class="table__sub">({{ p.selectedEnvs.join(', ') }})</span>
+                </th>
+                <td class="table__number">{{ fmt(p.result.currentTotal, 2) }}</td>
+                <td class="table__number" v-if="hasLimit">{{ fmt(limit - p.result.currentTotal, 2) }}</td>
+                <td class="table__number">{{ fmt(p.result.dailyRate, 3) }}</td>
+                <td class="table__number table__strong">{{ fmt(p.result.projectedTotal, 2) }}</td>
+                <td v-if="hasLimit">
+                  <div class="limit">
+                    <div class="limit__bar" aria-hidden="true">
+                      <div class="limit__fill" :class="`limit__fill--${p.limitStatus}`" :style="{ width: Math.min(100, p.limitPct) + '%' }"></div>
+                    </div>
+                    <span class="limit__words" :class="`limit__words--${p.limitStatus}`">{{ fmt(p.limitPct, 0) }}%, {{ limitWords[p.limitStatus] }}</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <!-- The month so far and where it's heading, one line per project, environment or in all. -->
+    <details class="panel" :open="isOpen('chart')" @toggle="setOpen('chart', $event)">
+      <summary class="panel__summary">
+        <h2 class="panel__heading">The month on a chart</h2>
+        <span class="panel__aside">{{ activeMonthLabel }}</span>
+        <span class="panel__chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="panel__body">
+        <div class="chart-controls">
+          <div class="toggle-row" role="group" aria-label="Lines">
+            <button v-for="g in chartGroupOptions" :key="g.value" type="button" class="toggle toggle--compact" :aria-pressed="settings.chartBy === g.value" @click="settings.chartBy = g.value">{{ g.label }}</button>
+          </div>
+          <ul v-if="chartSeries.length > 1" class="legend">
+            <li v-for="s in chartSeries" :key="s.id" class="legend__item">
+              <span class="legend__key" :style="{ background: s.color }" aria-hidden="true"></span>
+              <span>{{ s.label }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <p v-if="chartSeries.length === 0" class="empty empty--boxed">Nothing to chart: tick a project or environment with readings in {{ activeMonthLabel }}.</p>
+        <div class="chart" ref="chartBox">
+          <svg v-if="chart" class="chart__svg" :width="chart.width" :height="chart.height" role="img" :aria-label="chartLabel" tabindex="0" @pointermove="onChartPointer" @pointerleave="clearHover" @focus="onChartFocus" @blur="clearHover" @keydown="onChartKey">
+            <g class="chart__grid">
+              <line v-for="t in chart.yTicks" :key="`grid-${t.value}`" :x1="chart.plot.left" :x2="chart.plot.right" :y1="t.y" :y2="t.y"></line>
+            </g>
+            <line class="chart__baseline" :x1="chart.plot.left" :x2="chart.plot.right" :y1="chart.plot.bottom" :y2="chart.plot.bottom"></line>
+            <g class="chart__labels">
+              <text v-for="t in chart.yTicks" :key="`y-${t.value}`" class="chart__y-label" :x="chart.plot.left - 8" :y="t.y">{{ fmtTick(t.value) }}</text>
+              <text v-for="t in chart.xTicks" :key="`x-${t.day}`" class="chart__x-label" :x="t.x" :y="chart.plot.bottom + 18">{{ t.day }}</text>
+            </g>
+            <g v-if="chart.limitLine">
+              <line class="chart__limit" :x1="chart.plot.left" :x2="chart.plot.right" :y1="chart.limitLine.y" :y2="chart.limitLine.y"></line>
+              <text class="chart__limit-label" :x="chart.plot.right" :y="chart.limitLine.y - 6">Limit {{ fmtTick(chart.limitLine.value) }}</text>
+            </g>
+            <g v-for="line in chart.lines" :key="line.id">
+              <path v-if="line.projectionPath" class="chart__projection" :d="line.projectionPath" :stroke="line.color"></path>
+              <path class="chart__line" :d="line.actualPath" :stroke="line.color"></path>
+              <circle v-if="line.endPoint" class="chart__end" :cx="line.endPoint.x" :cy="line.endPoint.y" r="3.5" :stroke="line.color"></circle>
+              <circle v-if="line.lastPoint" class="chart__dot" :cx="line.lastPoint.x" :cy="line.lastPoint.y" r="4" :fill="line.color"></circle>
+            </g>
+            <g v-if="hover">
+              <line class="chart__crosshair" :x1="hover.x" :x2="hover.x" :y1="chart.plot.top" :y2="chart.plot.bottom"></line>
+              <circle v-for="row in hover.rows" :key="`hover-${row.id}`" class="chart__dot" :cx="hover.x" :cy="row.y" r="4" :fill="row.color"></circle>
+            </g>
+          </svg>
+          <div v-if="hover" class="chart__tooltip" :class="{ 'chart__tooltip--flip': hover.flip }" :style="{ left: hover.x + 'px' }" aria-hidden="true">
+            <p class="chart__tooltip-date">{{ hover.date }}</p>
+            <p v-if="hover.rows.length === 0" class="chart__tooltip-none">No readings yet</p>
+            <p v-for="row in hover.rows" :key="row.id" class="chart__tooltip-row">
+              <span class="chart__tooltip-key" :style="{ background: row.color }"></span>
+              <strong class="chart__tooltip-value">{{ fmt(row.value, 2) }}</strong>
+              <span>{{ row.label }}<template v-if="row.projected">, projected</template></span>
+            </p>
+          </div>
+        </div>
+        <p v-if="chart && chart.limitAbove" class="chart__aside">The limit, {{ fmtTick(chart.limitAbove) }} {{ service.unit }} per project, is above this chart: every line is under half of it.</p>
+        <p class="visually-hidden" aria-live="polite">{{ hoverWords }}</p>
+        <p v-if="chartSeries.length > 0" class="panel__note">Solid lines are the readings ({{ service.unit }} so far this month). Dashed lines run on to the month's end at each line's weighted daily rate.<template v-if="chart && chart.limitLine"> The grey dashed line is the limit per project.</template></p>
+      </div>
+    </details>
+
+    <!-- Day by day, for checking the forecast's inputs. -->
+    <details class="panel" :open="isOpen('days')" @toggle="setOpen('days', $event)">
+      <summary class="panel__summary">
+        <h2 class="panel__heading">Day by day</h2>
+        <span class="panel__aside">{{ activeMonthLabel }}</span>
+        <span class="panel__chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="panel__body panel__body--flush">
+        <p v-if="overall.rows.length === 0" class="empty">No readings in {{ activeMonthLabel }}.</p>
+        <div v-else class="table-scroll">
+          <table class="table table--days">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col" class="table__number">Month to date</th>
+                <th scope="col" class="table__number">Day's usage</th>
+                <th scope="col" class="table__number">Weight</th>
+                <th scope="col">Readings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in overall.rows" :key="row.date">
+                <td class="table__mono">{{ row.date }}</td>
+                <td class="table__number">{{ fmt(row.cumulative, 3) }}</td>
+                <td class="table__number">
+                  <span v-if="row.status === 'counted'" class="table__accent">+{{ fmt(row.usage, 3) }}</span>
+                  <span v-else-if="row.status === 'pending'" class="table__muted">waiting</span>
+                  <span v-else class="table__muted">starting point</span>
+                </td>
+                <td class="table__number">
+                  <span v-if="row.weightPct !== null">{{ fmt(row.weightPct, 1) }}%</span>
+                  <span v-else-if="row.status === 'counted'" class="table__muted">outside window</span>
+                  <span v-else class="table__muted">–</span>
+                </td>
+                <td>
+                  <ul class="chips" v-if="row.entries.length > 0">
+                    <li v-for="entry in row.entries" :key="entry.id" class="chip" :class="{ 'chip--off': !isSelected(scopeKey(entry.project, entry.env)) }">
+                      <span>{{ entry.project }} {{ entry.env }}: {{ fmt(entry.amount, 2) }}</span>
+                      <button type="button" class="chip__remove" :aria-label="`Delete the ${entry.project} ${entry.env} reading for ${entry.date}`" @click="deleteReading(entry)">&times;</button>
+                    </li>
+                  </ul>
+                  <p v-if="row.pending.length > 0" class="row-note">Waiting for a reading from {{ row.pending.join(', ') }}.</p>
+                  <p v-if="row.spread.length > 0" class="row-note">No reading from {{ row.spread.join(', ') }}: shared out from the next one.</p>
+                  <p v-if="row.drops.length > 0" class="row-note row-note--warning">Lower than the reading before: {{ row.drops.join(', ') }}. Counted as no usage.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <footer class="foot">
+      <p>Your readings stay in this browser (its local storage). Nothing is sent anywhere; export a JSON file to back them up or move them to another device.</p>
+      <p><a class="foot__link" href="https://github.com/KDCinfo/usage-eye">Usage Eye on GitHub</a> · MIT license</p>
+    </footer>
+  </div>
+</body>
+</html>

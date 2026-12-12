@@ -1,0 +1,7 @@
+# Keith's own notes and the original AI-generated page: kept locally, never published.
+_dev-notes/
+
+# Machine and editor files.
+.DS_Store
+.claude/settings.local.json
+node_modules/

@@ -1,0 +1,16 @@
+{
+  "name": "usage-eye",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forecast a month's metered usage (Neon CU-hours) from daily month-to-date readings.",
+  "scripts": {
+    "start": "python3 -m http.server 8073 --bind 127.0.0.1",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KDCinfo/usage-eye.git"
+  },
+  "homepage": "https://kdcinfo.com/app/usage-eye/"
+}
