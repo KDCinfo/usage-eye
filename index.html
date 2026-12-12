@@ -47,8 +47,18 @@
       </div>
     </header>
 
-    <p v-if="statusMessage" class="status-line" role="status">{{ statusMessage }}</p>
-    <p v-if="storageNote" class="status-line status-line--warning" role="alert">{{ storageNote }}</p>
+    <!-- The live region stays in the page so each new message is announced; the message inside is
+         keyed by its count, so it's drawn afresh (and glows) even when its words repeat. -->
+    <div class="status-area" role="status">
+      <p v-if="status" :key="status.id" class="status-line" :class="`status-line--${status.tone}`">
+        <span class="status-line__icon" aria-hidden="true">{{ status.tone === 'problem' ? '!' : '✓' }}</span>
+        <span>{{ status.text }}</span>
+      </p>
+    </div>
+    <p v-if="storageNote" class="status-line status-line--problem" role="alert">
+      <span class="status-line__icon" aria-hidden="true">!</span>
+      <span>{{ storageNote }}</span>
+    </p>
 
     <!-- Arrange mode folds each block to a bar to drag, or to move with its Up and Down buttons. -->
     <div v-if="arranging" class="arrange-note">

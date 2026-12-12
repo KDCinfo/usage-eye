@@ -256,7 +256,16 @@
       const readings = ref(saved.readings);
       const excluded = ref(saved.excluded);
       const settings = reactive(saved.settings);
-      const statusMessage = ref('');
+      /**
+       * The status line under the header, saying how an action went: its words, its tone ('done'
+       * or 'problem'), and a count, so the same words said again still show as a new message.
+       */
+      const status = ref(null);
+      let statusCount = 0;
+      function report(text, tone = 'done') {
+        statusCount += 1;
+        status.value = { text, tone, id: statusCount };
+      }
       const storageNote = ref(saved.blocked ? 'This browser won\'t let the page keep anything, so your readings will be gone when you leave. Export them to keep them.' : '');
 
       document.title = `${SERVICE.title} | Usage Eye`;
@@ -308,7 +317,7 @@
 
       // Says where a block landed, in the status line that reports every action.
       function reportPlace(id) {
-        statusMessage.value = `Moved "${BLOCK_NAMES[id]}" to ${blockIndex(id) + 1} of ${BLOCK_IDS.length}.`;
+        report(`Moved "${BLOCK_NAMES[id]}" to ${blockIndex(id) + 1} of ${BLOCK_IDS.length}.`);
       }
 
       function toggleArranging() {
@@ -323,7 +332,7 @@
 
       function resetBlockOrder() {
         settings.blockOrder = [...BLOCK_IDS];
-        statusMessage.value = 'Put the panels back in their first order.';
+        report('Put the panels back in their first order.');
       }
 
       /**
@@ -657,7 +666,7 @@
         const month = reading.date.slice(0, 7);
         settings.month = month === months.value[0] ? '' : month;
 
-        statusMessage.value = `Saved ${reading.project} ${reading.env}: ${fmt(reading.amount, 2)} ${SERVICE.unit} on ${reading.date}${index > -1 ? ', replacing the earlier reading' : ''}.`;
+        report(`Saved ${reading.project} ${reading.env}: ${fmt(reading.amount, 2)} ${SERVICE.unit} on ${reading.date}${index > -1 ? ', replacing the earlier reading' : ''}.`);
         form.amount = '';
         document.getElementById('form-amount')?.focus();
       }
@@ -665,7 +674,7 @@
       function deleteReading(entry) {
         if (!confirm(`Delete the ${entry.project} ${entry.env} reading for ${entry.date} (${fmt(entry.amount, 2)} ${SERVICE.unit})?`)) return;
         readings.value = readings.value.filter((r) => r.id !== entry.id);
-        statusMessage.value = `Deleted the ${entry.project} ${entry.env} reading for ${entry.date}.`;
+        report(`Deleted the ${entry.project} ${entry.env} reading for ${entry.date}.`);
       }
 
       // --- Sample data, files and reset.
@@ -675,7 +684,7 @@
         readings.value = sampleReadings(today);
         excluded.value = [];
         settings.month = '';
-        statusMessage.value = `Loaded made-up sample data for the last ${SAMPLE_DAYS} days.`;
+        report(`Loaded made-up sample data for the last ${SAMPLE_DAYS} days.`);
       }
 
       function exportJSON() {
@@ -694,7 +703,7 @@
         link.download = `usage-eye-${SERVICE.id}-${today}.json`;
         link.click();
         URL.revokeObjectURL(url);
-        statusMessage.value = `Exported ${plural(readings.value.length, 'reading')}.`;
+        report(`Exported ${plural(readings.value.length, 'reading')}.`);
       }
 
       // Merges a file's readings into this browser's: a reading for the same date and scope is replaced.
@@ -708,18 +717,18 @@
           try {
             data = JSON.parse(text);
           } catch {
-            statusMessage.value = `${file.name} isn't a JSON file this page can read.`;
+            report(`${file.name} isn't a JSON file this page can read.`, 'problem');
             return;
           }
           if (data && !Array.isArray(data) && typeof data.service === 'string' && data.service !== SERVICE.id) {
-            statusMessage.value = `${file.name} holds readings for another service (${data.service}), so nothing was imported.`;
+            report(`${file.name} holds readings for another service (${data.service}), so nothing was imported.`, 'problem');
             return;
           }
           // Either an export from this page, or a bare list of readings.
           const list = Array.isArray(data) ? data : data && data.readings;
           const { readings: incoming, dropped } = F.cleanReadings(list);
           if (incoming.length === 0) {
-            statusMessage.value = `${file.name} has no readings this page can use.`;
+            report(`${file.name} has no readings this page can use.`, 'problem');
             return;
           }
           const keyOf = (r) => `${r.date}|${F.scopeKey(r.project, r.env)}`;
@@ -732,9 +741,9 @@
           const parts = [`Imported ${plural(incoming.length, 'reading')} from ${file.name}`];
           if (replaced > 0) parts.push(`${replaced} replaced`);
           if (dropped > 0) parts.push(`${plural(dropped, 'unreadable item')} skipped`);
-          statusMessage.value = `${parts.join(', ')}.`;
+          report(`${parts.join(', ')}.`);
         }).catch(() => {
-          statusMessage.value = `${file.name} couldn't be read.`;
+          report(`${file.name} couldn't be read.`, 'problem');
         });
       }
 
@@ -743,12 +752,12 @@
         readings.value = [];
         excluded.value = [];
         settings.month = '';
-        statusMessage.value = 'Deleted every reading.';
+        report('Deleted every reading.');
       }
 
       return {
         service: SERVICE,
-        readings, settings, statusMessage, storageNote, isOpen, setOpen,
+        readings, settings, status, storageNote, isOpen, setOpen,
         blockNames: BLOCK_NAMES, arranging, panelsBox, drag, isDefaultOrder, toggleArranging, finishArranging,
         resetBlockOrder, stepBlock, startDrag,
         projects, allScopes, selectedScopes, isSelected, toggleScope, toggleProject, projectState, selectAll,

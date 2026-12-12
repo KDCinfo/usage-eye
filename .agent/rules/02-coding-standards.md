@@ -69,8 +69,11 @@ Keith's working conventions, trimmed from his larger Nuxt projects to what fits 
   file that isn't JSON). Handle expected outcomes in normal control flow; `catch` only what can really throw
   (`JSON.parse`, storage access).
 - No `console.*` in the shipped page; say what went wrong on the page instead.
-- **How an action went** (saved, imported, deleted) is one line under the header (`role="status"`). A problem the
-  person must act on (storage blocked) is `role="alert"`.
+- **How an action went** (saved, imported, deleted) is one line under the header, said with `report(text, tone)`:
+  the tone is `'done'` (green, a tick) or `'problem'` (amber, "!"), for an action that didn't work (a file that
+  couldn't be imported). Its `role="status"` region stays in the page even when empty, so screen readers announce
+  each new line; the line inside is keyed by a count, so it's drawn afresh, with a brief glow, even when its words
+  repeat. A problem the person must act on (storage blocked) is `role="alert"`, in the problem tone.
 - **A form's problem** sits under the form, tied to its field with `aria-describedby`, marks the field `aria-invalid`,
   and moves focus to it. The form validates itself (`novalidate`) rather than relying on the browser's bubbles.
 - `confirm()` before anything that loses data (deleting a reading, replacing readings with the sample, resetting),
@@ -97,7 +100,7 @@ Keith's working conventions, trimmed from his larger Nuxt projects to what fits 
   target ("Delete the SC34 Prod reading for 2026-12-11"); on/off toggles use `aria-pressed`; a project's checkbox is
   indeterminate when only some of its environments are ticked.
 - **Forms:** every field has a visible `<label>`.
-- **Motion:** follow `prefers-reduced-motion` (transitions are turned off under it).
+- **Motion:** follow `prefers-reduced-motion` (transitions and animations are turned off under it).
 - **The chart** is an image named for what it shows (`aria-label`, with each line's projection), focusable, and read
   day by day with the arrow keys into a polite live region; its tooltip follows the pointer and the keys alike. Every
   number on it is also in the tables. A legend names the lines whenever there are two or more.
