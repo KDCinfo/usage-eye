@@ -61,7 +61,10 @@ const UsageChart = (() => {
 
   /**
    * Lays the chart out in pixels.
-   * @param options.series - [{ id, label, color, points: [{ day, value }], projectedTotal }].
+   * @param options.series - [{ id, label, color, points: [{ day, value }], projectedTotal, scaleTotal }].
+   *   scaleTotal (optional) is the highest projectedTotal any of the page's forecast options would
+   *   give: the axis (and whether the limit is in view) fits it, so switching options moves only
+   *   the dashed ends rather than rescaling the whole chart.
    * @param options.daysInMonth - The month's length.
    * @param options.limit - A limit to draw as a reference line, or 0 for none.
    * @param options.width - The chart's width in CSS pixels.
@@ -78,7 +81,7 @@ const UsageChart = (() => {
     let dataMax = 0;
     for (const s of series) {
       for (const p of s.points) dataMax = Math.max(dataMax, p.value);
-      dataMax = Math.max(dataMax, s.projectedTotal);
+      dataMax = Math.max(dataMax, s.projectedTotal, s.scaleTotal || 0);
     }
     const limitInView = limit > 0 && dataMax >= limit * LIMIT_IN_VIEW_SHARE;
     const { ticks, top } = niceTicks(Math.max(dataMax, limitInView ? limit : 0) * HEADROOM);

@@ -171,10 +171,11 @@
 
               <div class="field">
                 <span class="field__label" id="window-label">Days to include</span>
-                <div class="toggle-row" role="group" aria-labelledby="window-label">
+                <div class="toggle-row" role="group" aria-labelledby="window-label" :aria-describedby="windowsAlike ? 'window-hint' : null">
                   <button type="button" class="toggle" :aria-pressed="settings.window === 'all'" @click="settings.window = 'all'">Whole month</button>
                   <button type="button" class="toggle" :aria-pressed="settings.window === 'trailing'" @click="settings.window = 'trailing'">Last {{ trailingDays }} days</button>
                 </div>
+                <p v-if="windowsAlike" id="window-hint" class="field__hint">For now both give the same forecast: no ticked environment has more than {{ trailingDays }} days of usage yet.</p>
               </div>
 
               <div class="field-row">

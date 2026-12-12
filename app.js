@@ -464,17 +464,40 @@
 
       const activeMonthLabel = computed(() => monthLabel(activeMonth.value));
 
-      function forecastFor(scopes) {
+      // A forecast for some scopes, by the chosen weighting and window unless others are given.
+      function forecastFor(scopes, { model = settings.model, span = settings.window } = {}) {
         return F.forecast({
           readings: readings.value,
           scopes,
           month: activeMonth.value,
-          model: settings.model,
-          window: settings.window,
+          model,
+          window: span,
         });
       }
 
+      // The highest projection any weighting and window would give these scopes: the chart's
+      // axis fits it, so changing the forecasting model moves the dashed ends, not the scale.
+      function highestProjection(scopes) {
+        let highest = 0;
+        for (const model of F.MODELS) {
+          for (const span of F.WINDOWS) {
+            highest = Math.max(highest, forecastFor(scopes, { model, span }).projectedTotal);
+          }
+        }
+        return highest;
+      }
+
       const overall = computed(() => forecastFor(selectedScopes.value));
+
+      /**
+       * Whether "Last 7 days" and "Whole month" give the same forecasts: true until some ticked
+       * environment has more counted days than the window holds. A group of environments counts a
+       * day only once all of them have, so no group has more counted days than its members do.
+       */
+      const windowsAlike = computed(() => selectedScopes.value.every((key) => {
+        const counted = forecastFor([key]).rows.filter((row) => row.status === 'counted').length;
+        return counted <= F.TRAILING_WINDOW_DAYS;
+      }));
 
       const limit = computed(() => {
         const value = Number(settings.monthlyLimit);
@@ -548,7 +571,14 @@
             .filter((row) => row.entries.some((e) => keySet.has(F.scopeKey(e.project, e.env))))
             .map((row) => ({ day: Number(row.date.slice(8, 10)), value: row.cumulative }));
           if (points.length === 0) return null;
-          return { id: entity.id, label: entity.label, color: entity.color, points, projectedTotal: result.projectedTotal };
+          return {
+            id: entity.id,
+            label: entity.label,
+            color: entity.color,
+            points,
+            projectedTotal: result.projectedTotal,
+            scaleTotal: highestProjection(keys),
+          };
         })
         .filter(Boolean));
 
@@ -763,7 +793,7 @@
         projects, allScopes, selectedScopes, isSelected, toggleScope, toggleProject, projectState, selectAll,
         months, activeMonthLabel, monthLabel, overall, projectForecasts, limit, hasLimit, monthProgressPct,
         modelOptions: MODEL_OPTIONS, modelDescription, modelShortName, limitWords: LIMIT_WORDS,
-        trailingDays: F.TRAILING_WINDOW_DAYS, nameMaxLength: F.NAME_MAX_LENGTH, envSuggestions,
+        trailingDays: F.TRAILING_WINDOW_DAYS, windowsAlike, nameMaxLength: F.NAME_MAX_LENGTH, envSuggestions,
         chartGroupOptions: CHART_GROUP_OPTIONS, chartSeries, setChartBox, chart, chartLabel, hover, hoverWords,
         onChartPointer, onChartFocus, onChartKey, clearHover,
         form, formError, addReading, deleteReading,

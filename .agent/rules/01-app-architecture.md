@@ -104,6 +104,8 @@ choices behind it:
 - **The weights:** LWMA (1 … n); the "average of averages" from Keith's notes (sample i weighs 1/n + … + 1/(n−i));
   exponential with a fixed 7-day span (each day 0.75 of the day after, not seeded with the oldest day, which in a
   short month would weigh the oldest day most); simple. The window is the whole month or the last 7 counted days.
+  Until a ticked environment has more than 7 counted days the two give the same forecast, and a note under "Days to
+  include" says so (`windowsAlike`: a group of environments counts no more days than each of its members).
 - **Per project:** a service's allowance is per project, so each project gets its own forecast against a limit per
   project (0 hides it). "Near" the limit is 90% or more.
 - **Checked against the sheet:** SC34's simple average gives 44.54 and TLD's 40.32, as the sheet's G25 and L25. The
@@ -116,6 +118,10 @@ choices behind it:
   needed a second chart without SC34 Prod to see TSO; here, unticking does that.
 - Each line is the month-to-date total at each reading date (solid), then a dashed projection from its last reading
   to the month's last day, at that group's own forecast. The x-axis is the month's days.
+- **The y-axis holds steady across the forecasting model** (2026-12-12): it fits each line's highest projection
+  under any weighting and window (`scaleTotal`), not just the chosen one's, so changing them moves only the dashed
+  ends. Fitted to the chosen one alone, the axis jumped (50 to 60) as a projection crossed a round number, and a
+  rising forecast could look like a falling line. Whether the limit line is in view uses the same maximum.
 - **The limit line** shows only with one line per project (the limit is per project), and only once a line reaches
   half of it; further below, a sentence under the chart says the limit is above it.
 - **Colors** come from a fixed, checked order and follow the entity (see "Charts" in `02-coding-standards.md`); past

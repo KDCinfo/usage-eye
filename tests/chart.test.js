@@ -56,3 +56,21 @@ test('no projection once the last reading is on the month\'s last day', () => {
   assert.equal(chart.limitLine, null);
   assert.deepEqual(chart.xTicks.map((t) => t.day), [1, 5, 10, 15, 20, 25, 30]);
 });
+
+test('the axis fits the highest projection any forecast option gives, so switching options keeps it', () => {
+  // Projected at 44.54 now (an axis to 50), but another weighting would reach 48.83 (to 60).
+  const steady = [{ ...series[0], projectedTotal: 44.54, scaleTotal: 48.83 }];
+  const chart = C.layout({ series: steady, daysInMonth: 31, limit: 0, width: 600, height: 300 });
+  assert.equal(chart.yTicks[chart.yTicks.length - 1].value, 60);
+  const other = C.layout({ series: [{ ...steady[0], projectedTotal: 48.83 }], daysInMonth: 31, limit: 0, width: 600, height: 300 });
+  assert.equal(other.yTicks[other.yTicks.length - 1].value, 60);
+  // The dashed end still lands on this option's own projection.
+  assert.equal(chart.lines[0].endPoint.y, chart.yOf(44.54));
+});
+
+test('the limit line shows or hides by the steady maximum too', () => {
+  // 45 alone is under half of 100, but another option reaching 55 brings the limit into view.
+  const steady = [{ ...series[0], projectedTotal: 45, scaleTotal: 55 }];
+  const chart = C.layout({ series: steady, daysInMonth: 31, limit: 100, width: 600, height: 300 });
+  assert.equal(chart.limitLine.value, 100);
+});

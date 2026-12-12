@@ -665,6 +665,11 @@ p {
   margin-top: -0.5rem;
 }
 
+/* A hint inside its field already sits at the field's own small gap, so it isn't pulled closer. */
+.field > .field__hint {
+  margin-top: 0;
+}
+
 .field__error {
   color: var(--danger);
   font-size: 0.8125rem;
