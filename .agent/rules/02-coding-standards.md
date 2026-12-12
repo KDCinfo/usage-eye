@@ -46,8 +46,11 @@ Keith's working conventions, trimmed from his larger Nuxt projects to what fits 
 - No `async` computed properties: a computed returns its value, not a Promise. Hold async results in a ref.
 - An async event handler (reading an imported file) handles its own rejection, so nothing is left as an unhandled
   promise.
-- Avoid direct DOM access; the exceptions are moving focus to a field (by its `id`), creating the download link for
-  an export, and measuring the chart's box (a template ref and a `ResizeObserver`).
+- Avoid direct DOM access; the exceptions are moving focus (to a field, or back to a block's Up or Down button after
+  Vue moves its block, by `id`), creating the download link for an export, measuring the chart's box (a function ref
+  and a `ResizeObserver`), and measuring the blocks while one is dragged.
+- **Refs inside a `v-for` are arrays.** The blocks are rendered in a `v-for`, so a string `ref` inside one is filled
+  as an array; use a function ref (`:ref="setChartBox"`) for a single element there.
 - **SVG in the template:** the browser lowercases attribute names it doesn't know, so a bound camelCase SVG attribute
   (`:viewBox`) arrives as `viewbox` and does nothing. The chart sets `width` and `height` in pixels instead of a
   `viewBox`.

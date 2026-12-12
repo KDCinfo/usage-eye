@@ -40,7 +40,7 @@ or propose.
 
 ## The page
 
-In order, since logging is what the page is opened for most days (Keith, 2026-12-12):
+In this order by default, since logging is what the page is opened for most days (Keith, 2026-12-12):
 
 1. **Log a month-to-date reading.**
 2. **Projects and environments** (what's ticked counts everywhere below), beside **Forecasting model** (the weighting,
@@ -53,6 +53,12 @@ In order, since logging is what the page is opened for most days (Keith, 2026-12
 
 - **Every panel but the cards is collapsible** (`<details>`), and the browser remembers which are closed
   (`settings.collapsed`).
+- **The blocks can be rearranged** (2026-12-12). The six items above are the blocks (`BLOCKS` in `app.js`); the two
+  settings panels move as one, and so do the four cards. "Arrange panels" in the header turns on a mode in which each
+  block folds to a bar: drag it (pointer events, so mouse, pen and touch; Escape cancels), or use its Up and Down
+  buttons. The order is kept in `settings.blockOrder`; the mode isn't. The page renders the blocks with a `v-for` over
+  that order, so the DOM's order (and the tab and reading order) matches what's seen, rather than CSS `order`.
+  Dragging doesn't scroll the page by itself, so on a phone a long move is easier with the buttons.
 
 ## The data
 
@@ -61,7 +67,8 @@ In order, since logging is what the page is opened for most days (Keith, 2026-12
   replaces it. The first version called the amount `cuHours`; `cleanReading` still reads that name, and writes `amount`.
 - **Stored** in localStorage under `usage-eye.<service id>.v1` (`usage-eye.neon.v1`): `{ readings, excluded, settings }`.
   `excluded` lists the unticked scopes (so a newly logged scope starts ticked); `settings` holds the model, the window,
-  the limit per project, the month looked at (`''` for the latest), the chart's grouping and the closed panels. Read
+  the limit per project, the month looked at (`''` for the latest), the chart's grouping, the closed panels and the
+  blocks' order (`cleanBlockOrder` keeps known ids once each and adds any missing at the end). Read
   item by item as untrusted (`cleanReadings`, `cleanSettings`, `cleanExcluded`), and other tabs' changes come in
   through the `storage` event.
 - **A scope's key** is `JSON.stringify([project, env])`, unambiguous whatever the names hold.

@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
+  const { createApp, ref, reactive, computed, watch, onMounted, nextTick } = Vue;
   const F = UsageForecast;
   const C = UsageChart;
 
@@ -37,6 +37,22 @@
 
   // The collapsible panels, by id.
   const PANELS = ['log', 'scopes', 'model', 'projects', 'chart', 'days'];
+
+  /**
+   * The page's movable blocks, in their default order, with the names their arrange bars show.
+   * A block is what moves as one: "options" is the two settings panels side by side, and "glance"
+   * the four cards. A block added later appears in a saved order at its default place's end.
+   */
+  const BLOCKS = Object.freeze([
+    { id: 'log', name: 'Log a month-to-date reading' },
+    { id: 'options', name: 'Projects and environments, and the forecasting model' },
+    { id: 'glance', name: 'The month at a glance' },
+    { id: 'projects', name: 'By project' },
+    { id: 'chart', name: 'The month on a chart' },
+    { id: 'days', name: 'Day by day' },
+  ]);
+  const BLOCK_IDS = BLOCKS.map((block) => block.id);
+  const BLOCK_NAMES = Object.fromEntries(BLOCKS.map((block) => [block.id, block.name]));
   const CHART_GROUPS = ['project', 'env', 'total'];
 
   const DEFAULT_SETTINGS = Object.freeze({
@@ -47,6 +63,8 @@
     month: '',
     chartBy: 'project',
     collapsed: [],
+    // The blocks' order on the page, top to bottom.
+    blockOrder: BLOCK_IDS,
   });
 
   const MODEL_OPTIONS = [
@@ -111,7 +129,7 @@
   // --- Storage, read as untrusted: another tab, an older version or a hand edit may have written it.
 
   function cleanSettings(raw) {
-    const settings = { ...DEFAULT_SETTINGS, collapsed: [] };
+    const settings = { ...DEFAULT_SETTINGS, collapsed: [], blockOrder: [...BLOCK_IDS] };
     if (!raw || typeof raw !== 'object') return settings;
     if (F.MODELS.includes(raw.model)) settings.model = raw.model;
     if (F.WINDOWS.includes(raw.window)) settings.window = raw.window;
@@ -121,7 +139,21 @@
     if (typeof raw.month === 'string' && F.MONTH_PATTERN.test(raw.month)) settings.month = raw.month;
     if (CHART_GROUPS.includes(raw.chartBy)) settings.chartBy = raw.chartBy;
     if (Array.isArray(raw.collapsed)) settings.collapsed = PANELS.filter((id) => raw.collapsed.includes(id));
+    if (Array.isArray(raw.blockOrder)) settings.blockOrder = cleanBlockOrder(raw.blockOrder);
     return settings;
+  }
+
+  // A saved order of the blocks: known ids once each, in the saved order, then any it lacks.
+  function cleanBlockOrder(raw) {
+    const known = [...new Set(raw.filter((id) => BLOCK_IDS.includes(id)))];
+    return [...known, ...BLOCK_IDS.filter((id) => !known.includes(id))];
+  }
+
+  // The list with one item moved to a new index (clamped to the list), as a new array.
+  function moveItem(list, item, toIndex) {
+    const rest = list.filter((entry) => entry !== item);
+    const index = Math.max(0, Math.min(rest.length, toIndex));
+    return [...rest.slice(0, index), item, ...rest.slice(index)];
   }
 
   // Scope keys the person unticked: kept as exclusions, so a newly logged scope starts ticked.
@@ -261,6 +293,104 @@
         settings.collapsed = open
           ? settings.collapsed.filter((panel) => panel !== id)
           : [...settings.collapsed, id];
+      }
+
+      // --- Arranging the blocks: an on/off mode in which each block folds to a bar that can be
+      // dragged, or moved with its Up and Down buttons. Only the order is kept, not the mode.
+
+      const arranging = ref(false);
+      const panelsBox = ref(null);
+      // The block being dragged: its id, and the order when the drag began (Escape puts it back).
+      const drag = ref(null);
+
+      const blockIndex = (id) => settings.blockOrder.indexOf(id);
+      const isDefaultOrder = computed(() => settings.blockOrder.every((id, i) => id === BLOCK_IDS[i]));
+
+      // Says where a block landed, in the status line that reports every action.
+      function reportPlace(id) {
+        statusMessage.value = `Moved "${BLOCK_NAMES[id]}" to ${blockIndex(id) + 1} of ${BLOCK_IDS.length}.`;
+      }
+
+      function toggleArranging() {
+        arranging.value = !arranging.value;
+      }
+
+      // Leaves arrange mode and gives focus back to the button that entered it.
+      function finishArranging() {
+        arranging.value = false;
+        nextTick(() => document.getElementById('arrange-toggle').focus());
+      }
+
+      function resetBlockOrder() {
+        settings.blockOrder = [...BLOCK_IDS];
+        statusMessage.value = 'Put the panels back in their first order.';
+      }
+
+      /**
+       * Moves a block one place up (-1) or down (+1) from its Up or Down button. Vue moves the
+       * block's element to do it, which can take focus off the button, so focus is put back.
+       */
+      function stepBlock(id, step) {
+        const to = blockIndex(id) + step;
+        if (to < 0 || to >= BLOCK_IDS.length) return;
+        settings.blockOrder = moveItem(settings.blockOrder, id, to);
+        reportPlace(id);
+        const buttonId = `move-${step < 0 ? 'up' : 'down'}-${id}`;
+        nextTick(() => {
+          const button = document.getElementById(buttonId);
+          if (button && document.activeElement !== button) button.focus();
+        });
+      }
+
+      /**
+       * Starts dragging a block by its bar (any pointer: mouse, pen or touch). The window, not the
+       * bar, listens for the rest of the drag, since Vue moves the bar's element as the order changes.
+       */
+      function startDrag(id, event) {
+        if (event.button !== 0 || event.target.closest('button')) return;
+        event.preventDefault();
+        drag.value = { id, startOrder: [...settings.blockOrder] };
+        window.addEventListener('pointermove', onDragMove);
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', cancelDrag);
+        window.addEventListener('keydown', onDragKey);
+      }
+
+      // The dragged block goes below every other block whose middle is above the pointer.
+      function onDragMove(event) {
+        if (!drag.value || !panelsBox.value) return;
+        const others = Array.from(panelsBox.value.querySelectorAll('[data-block]'))
+          .filter((el) => el.dataset.block !== drag.value.id);
+        const to = others.filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.top + box.height / 2 < event.clientY;
+        }).length;
+        if (to !== blockIndex(drag.value.id)) settings.blockOrder = moveItem(settings.blockOrder, drag.value.id, to);
+      }
+
+      function stopDragListening() {
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', endDrag);
+        window.removeEventListener('pointercancel', cancelDrag);
+        window.removeEventListener('keydown', onDragKey);
+      }
+
+      function endDrag() {
+        stopDragListening();
+        const { id, startOrder } = drag.value;
+        drag.value = null;
+        if (blockIndex(id) !== startOrder.indexOf(id)) reportPlace(id);
+      }
+
+      // The browser took the pointer (or Escape was pressed): the order goes back to how it was.
+      function cancelDrag() {
+        stopDragListening();
+        settings.blockOrder = drag.value.startOrder;
+        drag.value = null;
+      }
+
+      function onDragKey(event) {
+        if (event.key === 'Escape') cancelDrag();
       }
 
       // --- Projects and scopes.
@@ -413,7 +543,11 @@
         })
         .filter(Boolean));
 
+      // A function ref, since a string ref inside the blocks' v-for would be filled as an array.
       const chartBox = ref(null);
+      const setChartBox = (el) => {
+        chartBox.value = el;
+      };
       const chartWidth = ref(0);
       const hoverDay = ref(null);
       const keyboardReading = ref(false);
@@ -615,11 +749,13 @@
       return {
         service: SERVICE,
         readings, settings, statusMessage, storageNote, isOpen, setOpen,
+        blockNames: BLOCK_NAMES, arranging, panelsBox, drag, isDefaultOrder, toggleArranging, finishArranging,
+        resetBlockOrder, stepBlock, startDrag,
         projects, allScopes, selectedScopes, isSelected, toggleScope, toggleProject, projectState, selectAll,
         months, activeMonthLabel, monthLabel, overall, projectForecasts, limit, hasLimit, monthProgressPct,
         modelOptions: MODEL_OPTIONS, modelDescription, modelShortName, limitWords: LIMIT_WORDS,
         trailingDays: F.TRAILING_WINDOW_DAYS, nameMaxLength: F.NAME_MAX_LENGTH, envSuggestions,
-        chartGroupOptions: CHART_GROUP_OPTIONS, chartSeries, chartBox, chart, chartLabel, hover, hoverWords,
+        chartGroupOptions: CHART_GROUP_OPTIONS, chartSeries, setChartBox, chart, chartLabel, hover, hoverWords,
         onChartPointer, onChartFocus, onChartKey, clearHover,
         form, formError, addReading, deleteReading,
         loadSampleData, exportJSON, importJSON, clearAllData,

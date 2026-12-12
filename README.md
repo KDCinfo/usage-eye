@@ -18,7 +18,8 @@ browser's local storage. Export a JSON file to back them up or move them to anot
    month on a chart, one line per project, per environment, or all together.
 
 Untick an environment or a whole project to leave it out; every number and the chart are worked out again without
-it. Each panel folds away, and the page remembers which.
+it. Each panel folds away, and the page remembers which. **Arrange panels** (in the header) lets you drag the panels
+into another order, or move them with Up and Down buttons; the page remembers that too.
 
 ## How the forecast works
 

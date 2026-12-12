@@ -188,6 +188,22 @@ p {
   background: var(--border);
 }
 
+/* An end block's Up or Down: aria-disabled rather than disabled, so focus stays on it. */
+.button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button[aria-disabled="true"]:hover {
+  background: var(--border);
+}
+
+.button[aria-pressed="true"] {
+  background: var(--accent-wash);
+  border-color: var(--accent-strong);
+  color: var(--accent);
+}
+
 /* The file input is hidden, so its label shows the ring instead. */
 .button:has(+ input[type="file"]:focus-visible) {
   outline: 2px solid var(--focus-ring);
@@ -449,6 +465,91 @@ p {
 .empty--boxed {
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-small);
+}
+
+/* Arranging the blocks. */
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.blocks--arranging {
+  gap: 0.5rem;
+}
+
+/* While arranging, each block shows only its bar, so the whole order fits on one screen. */
+.blocks--arranging > .blocks__item > :not(.arrange-bar) {
+  display: none;
+}
+
+.arrange-note {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--accent-strong);
+  border-radius: var(--radius-small);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+}
+
+.arrange-note__text {
+  color: var(--text-soft);
+  flex: 1 1 20rem;
+  font-size: 0.875rem;
+}
+
+/* The bar is the drag handle; touch-action keeps a finger's drag from scrolling the page. */
+.arrange-bar {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  cursor: grab;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 1rem;
+  touch-action: none;
+  user-select: none;
+}
+
+.blocks__item--dragging > .arrange-bar {
+  background: var(--accent-wash);
+  border-color: var(--accent-strong);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  cursor: grabbing;
+}
+
+/* Six dots in two columns, the usual sign of something that can be dragged. */
+.arrange-bar__grip {
+  background-image: radial-gradient(circle, var(--text-muted) 1.5px, transparent 1.75px);
+  background-size: 6px 6px;
+  flex: none;
+  height: 18px;
+  width: 12px;
+}
+
+.arrange-bar__name {
+  color: #fff;
+  flex: 1 1 12rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.arrange-bar__place {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.arrange-bar__buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
 /* Form fields. */
