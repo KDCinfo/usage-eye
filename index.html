@@ -18,12 +18,14 @@
   <meta property="og:image:alt" content="Usage Eye, the Neon CU-hours Forecaster: a chart of three projects' month so far, with dashed projections to the month's end under a limit line.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css">
+  <!-- ?v= is package.json's version, raised with each release, so a returning visitor's browser fetches
+       the new files rather than pairing this page with cached ones (tests/assets.test.js checks it). -->
+  <link rel="stylesheet" href="app.css?v=0.2.0">
   <!-- Vue's full build (with its template compiler), pinned and kept in vendor/. -->
   <script src="vendor/vue-3.5.47.global.prod.js" defer></script>
-  <script src="forecast.js" defer></script>
-  <script src="chart.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="forecast.js?v=0.2.0" defer></script>
+  <script src="chart.js?v=0.2.0" defer></script>
+  <script src="app.js?v=0.2.0" defer></script>
 </head>
 <body>
   <noscript>

@@ -22,13 +22,19 @@ or propose.
 | `vendor/vue-3.5.47.global.prod.js` | Vue, pinned, with `vendor/vue-LICENSE.txt` (MIT). |
 | `favicon.svg` | The icon (chosen 2026-12-12): an eye whose upper lid is a line chart (five readings, a dashed projection, an open end point), on a dark tile so it holds up on light tab bars. Redrawn from one of Google AI Mode's sketches. |
 | `og-image.svg`, `og-image.png` | The link-preview image (1200 × 630): the SVG is its source, the PNG what's served. |
-| `tests/` | Node's own test runner on `forecast.js` (the LibreOffice sheet's figures as the reference) and `chart.js`. |
+| `tests/` | Node's own test runner on `forecast.js` (the LibreOffice sheet's figures as the reference) and `chart.js`, and a check that `index.html` links its own files with `package.json`'s version. |
 | `.claude/launch.json` | Serves the folder on port 8073 (Python's `http.server`) for the browser preview. |
-| `LICENSE`, `README.md`, `package.json` | MIT; how it's used and how it works; `npm start` and `npm test`, no dependencies. |
+| `LICENSE`, `README.md`, `package.json` | MIT; how it's used and how it works; `npm start` and `npm test`, no dependencies, and the release's version. |
 
 - **Classic scripts, not ES modules,** so `index.html` also works opened straight from disk (browsers refuse modules
   over `file://`). `forecast.js` and `chart.js` define globals and export them through `module.exports` for Node. The
   scripts load with `defer`, in order: Vue, `forecast.js`, `chart.js`, `app.js`.
+- **The page's own files are linked with a version** (decided 2026-12-12): `app.css?v=0.2.0` and the same on
+  `forecast.js`, `chart.js` and `app.js`, the version being `package.json`'s. Without it a returning visitor's
+  browser could pair a new `index.html` with a cached old `app.js`, whose template and script no longer match, and the
+  page would break until the cache expired. No build, so the version is raised by hand; when, is under "Releasing" in
+  `02-coding-standards.md`, and `tests/assets.test.js` fails if a link and `package.json` disagree. Vue's file name
+  carries its own version.
 - **Vue is self-hosted** (decided 2026-12-12): 3.5.47, fetched with `npm pack` (checked against the registry's
   integrity hash). The page makes no outside request at all. How to update it is under "Security" in
   `02-coding-standards.md`.

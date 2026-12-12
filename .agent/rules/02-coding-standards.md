@@ -127,6 +127,14 @@ Keith's working conventions, trimmed from his larger Nuxt projects to what fits 
 - One y-axis. A reference line far above the data is said in words rather than squashing the lines
   (`LIMIT_IN_VIEW_SHARE` in `chart.js`).
 
+## Releasing
+
+- **Raise the version before publishing any change to `index.html`, `app.css`, `forecast.js`, `chart.js` or
+  `app.js`:** `package.json`'s `version`, and the `?v=` on all four links in `index.html` to match (one version for
+  all, so there's nothing to work out file by file). `npm test` fails while they disagree. A new feature raises the
+  minor number (0.2.0 → 0.3.0), a fix the patch (0.2.0 → 0.2.1).
+- Changes to the docs, tests or `favicon.svg` alone don't need it.
+
 ## Security
 
 - Nothing from another origin. Vue is a pinned copy in `vendor/` (with its license); fonts are the system's; images

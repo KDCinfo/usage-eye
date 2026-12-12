@@ -62,6 +62,10 @@ Copy `index.html`, `app.js`, `app.css`, `forecast.js`, `chart.js`, `favicon.svg`
 folder to any static host. Every path is relative, so it works at a domain's root, in a subfolder, or on GitHub Pages (Settings →
 Pages → deploy from the branch's root; `.nojekyll` makes Pages serve the files as they are).
 
+Before publishing a change to the page's files, raise the version in `package.json` and the matching `?v=` on the
+four links in `index.html` (`app.css`, `forecast.js`, `chart.js`, `app.js`), so returning visitors' browsers fetch
+the new files rather than mixing them with cached ones. `npm test` checks that the five agree.
+
 Vue 3.5.47 is included in `vendor/`, under its own MIT license.
 
 ### Preview image
